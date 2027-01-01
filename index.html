@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open Business Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:#172033;font-family:Arial,sans-serif}
+header{background:#14233b;color:white;padding:22px}
+header h1{font-size:23px;margin:0 0 7px}
+header p{margin:0;color:#bdc9dc;font-size:13px}
+main{max-width:900px;margin:auto;padding:18px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card,.panel{background:white;border-radius:14px;padding:17px;margin-bottom:14px}
+.card small{color:#718096}
+.card strong{display:block;font-size:23px;margin-top:10px}
+nav{display:flex;gap:8px;overflow-x:auto;margin:18px 0}
+nav button{white-space:nowrap;border:0;border-radius:9px;padding:12px;background:#e4eaf3;color:#26364d}
+nav button.active{background:#245bd5;color:white}
+h2{font-size:19px}
+input,select{width:100%;padding:13px;border:1px solid #d6deea;border-radius:9px;margin:6px 0 12px;font-size:15px;background:white}
+.action{background:#245bd5;color:white;border:0;border-radius:9px;padding:13px 17px;font-size:15px}
+.item{border-bottom:1px solid #edf0f5;padding:12px 0}
+.item:last-child{border:0}
+.item strong{display:block;margin-bottom:5px}
+.muted{color:#778398;font-size:13px}
+.delete{float:right;color:#c0392b;border:0;background:none}
+.hidden{display:none}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Open Business Manager</h1>
+<p>Простое управление вашим бизнесом</p>
+</header>
+<main>
+<section class="stats">
+<div class="card"><small>Клиенты</small><strong id="clientCount">0</strong></div>
+<div class="card"><small>Заказы</small><strong id="orderCount">0</strong></div>
+<div class="card"><small>Доходы</small><strong id="income">0 ₽</strong></div>
+<div class="card"><small>Расходы</small><strong id="expense">0 ₽</strong></div>
+</section>
+<div class="card"><small>Финансовый результат</small><strong id="profit">0 ₽</strong></div>
+
+<nav>
+<button class="active" onclick="show('clients',this)">Клиенты</button>
+<button onclick="show('orders',this)">Заказы</button>
+<button onclick="show('finance',this)">Финансы</button>
+<button onclick="show('tasks',this)">Задачи</button>
+</nav>
+
+<section id="clients" class="panel">
+<h2>Клиенты</h2>
+<input id="clientName" placeholder="Имя клиента">
+<input id="clientPhone" placeholder="Телефон">
+<button class="action" onclick="addClient()">Добавить клиента</button>
+<div id="clientList"></div>
+</section>
+
+<section id="orders" class="panel hidden">
+<h2>Заказы</h2>
+<input id="orderName" placeholder="Название заказа">
+<input id="orderAmount" type="number" placeholder="Стоимость, ₽">
+<select id="orderStatus">
+<option>Новый</option>
+<option>В работе</option>
+<option>Завершён</option>
+</select>
+<button class="action" onclick="addOrder()">Добавить заказ</button>
+<div id="orderList"></div>
+</section>
+
+<section id="finance" class="panel hidden">
+<h2>Финансы</h2>
+<select id="financeType">
+<option value="income">Доход</option>
+<option value="expense">Расход</option>
+</select>
+<input id="financeTitle" placeholder="Описание операции">
+<input id="financeAmount" type="number" placeholder="Сумма, ₽">
+<button class="action" onclick="addFinance()">Добавить операцию</button>
+<div id="financeList"></div>
+</section>
+
+<section id="tasks" class="panel hidden">
+<h2>Задачи</h2>
+<input id="taskName" placeholder="Что необходимо сделать?">
+<button class="action" onclick="addTask()">Добавить задачу</button>
+<div id="taskList"></div>
+</section>
+
+<p class="muted">Open Business Manager · Version 1.0</p>
+</main>
+
+<script>
+const load = key => JSON.parse(localStorage.getItem(key)||"[]");
+const save = (key,data) => localStorage.setItem(key,JSON.stringify(data));
+
+let clients=load("obm_clients");
+let orders=load("obm_orders");
+let finance=load("obm_finance");
+let tasks=load("obm_tasks");
+
+function show(id,button){
+document.querySelectorAll("main section.panel").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+}
+
+function addClient(){
+let name=document.getElementById("clientName").value.trim();
+let phone=document.getElementById("clientPhone").value.trim();
+if(!name)return alert("Введите имя клиента");
+clients.push({name,phone});
+save("obm_clients",clients);
+document.getElementById("clientName").value="";
+document.getElementById("clientPhone").value="";
+render();
+}
+
+function addOrder(){
+let name=document.getElementById("orderName").value.trim();
+let amount=Number(document.getElementById("orderAmount").value);
+if(!name||amount<=0)return alert("Введите название и стоимость");
+orders.push({name,amount,status:document.getElementById("orderStatus").value});
+save("obm_orders",orders);
+document.getElementById("orderName").value="";
+document.getElementById("orderAmount").value="";
+render();
+}
+
+function addFinance(){
+let title=document.getElementById("financeTitle").value.trim();
+let amount=Number(document.getElementById("financeAmount").value);
+if(!title||amount<=0)return alert("Введите описание и сумму");
+finance.push({title,amount,type:document.getElementById("financeType").value});
+save("obm_finance",finance);
+document.getElementById("financeTitle").value="";
+document.getElementById("financeAmount").value="";
+render();
+}
+
+function addTask(){
+let name=document.getElementById("taskName").value.trim();
+if(!name)return alert("Введите задачу");
+tasks.push({name,done:false});
+save("obm_tasks",tasks);
+document.getElementById("taskName").value="";
+render();
+}
+
+function escapeText(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function removeItem(key,index){
+let data={
+obm_clients:clients,
+obm_orders:orders,
+obm_finance:finance,
+obm_tasks:tasks
+}[key];
+data.splice(index,1);
+save(key,data);
+render();
+}
+
+function render(){
+document.getElementById("clientCount").textContent=clients.length;
+document.getElementById("orderCount").textContent=orders.length;
+
+let inc=finance.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
+let exp=finance.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+
+document.getElementById("income").textContent=inc.toLocaleString("ru-RU")+" ₽";
+document.getElementById("expense").textContent=exp.toLocaleString("ru-RU")+" ₽";
+document.getElementById("profit").textContent=(inc-exp).toLocaleString("ru-RU")+" ₽";
+
+document.getElementById("clientList").innerHTML=clients.map((x,i)=>
+`<div class="item"><button class="delete" onclick="removeItem('obm_clients',${i})">Удалить</button><strong>${escapeText(x.name)}</strong><span class="muted">${escapeText(x.phone)}</span></div>`
+).join("");
+
+document.getElementById("orderList").innerHTML=orders.map((x,i)=>
+`<div class="item"><button class="delete" onclick="removeItem('obm_orders',${i})">Удалить</button><strong>${escapeText(x.name)}</strong>${x.amount.toLocaleString("ru-RU")} ₽ · ${escapeText(x.status)}</div>`
+).join("");
+
+document.getElementById("financeList").innerHTML=finance.map((x,i)=>
+`<div class="item"><button class="delete" onclick="removeItem('obm_finance',${i})">Удалить</button><strong>${escapeText(x.title)}</strong>${x.type==="income"?"Доход":"Расход"}: ${x.amount.toLocaleString("ru-RU")} ₽</div>`
+).join("");
+
+document.getElementById("taskList").innerHTML=tasks.map((x,i)=>
+`<div class="item"><label><input style="width:auto" type="checkbox" ${x.done?"checked":""} onchange="tasks[${i}].done=this.checked;save('obm_tasks',tasks);render()"> ${escapeText(x.name)}</label><button class="delete" onclick="removeItem('obm_tasks',${i})">Удалить</button></div>`
+).join("");
+}
+
+render();
+</script>
+</body>
+</html>
